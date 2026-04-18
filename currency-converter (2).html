@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FOREX — Currency Converter</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --surface-2: #18181f;
+      --border: rgba(255,255,255,0.07);
+      --border-hover: rgba(255,255,255,0.15);
+      --accent: #c8f060;
+      --accent-dim: rgba(200,240,96,0.12);
+      --accent-glow: rgba(200,240,96,0.25);
+      --text: #f0f0f5;
+      --text-muted: #6b6b80;
+      --text-dim: #3a3a4a;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(200,240,96,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(200,240,96,0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      top: -20%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 800px;
+      height: 500px;
+      background: radial-gradient(ellipse, rgba(200,240,96,0.07) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .page-wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 24px 80px;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 40px 0 32px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 48px;
+      animation: fadeDown 0.7s ease both;
+    }
+
+    .logo-block h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.25em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .logo-block p {
+      font-family: 'DM Serif Display', serif;
+      font-size: 40px;
+      line-height: 1;
+      color: var(--text);
+      font-style: italic;
+    }
+
+    .header-meta {
+      text-align: right;
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.9;
+      letter-spacing: 0.05em;
+    }
+
+    .live-dot {
+      display: inline-block;
+      width: 7px; height: 7px;
+      background: var(--accent);
+      border-radius: 50%;
+      margin-right: 5px;
+      animation: pulse 2s infinite;
+      vertical-align: middle;
+    }
+
+    .source-badge {
+      display: inline-block;
+      background: var(--accent-dim);
+      border: 1px solid rgba(200,240,96,0.2);
+      color: var(--accent);
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      padding: 3px 8px;
+      border-radius: 2px;
+      margin-top: 4px;
+      font-family: 'Syne', sans-serif;
+      font-weight: 700;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 var(--accent-glow); }
+      50% { opacity: 0.7; box-shadow: 0 0 0 5px transparent; }
+    }
+
+    .converter-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 40px;
+      margin-bottom: 32px;
+      animation: fadeUp 0.7s 0.1s ease both;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .converter-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    }
+
+    .converter-label {
+      font-family: 'Syne', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      margin-bottom: 32px;
+    }
+
+    .converter-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 20px;
+      align-items: end;
+      margin-bottom: 32px;
+    }
+
+    .field-group { display: flex; flex-direction: column; gap: 10px; }
+
+    .field-label {
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .amount-input {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 16px 20px;
+      font-family: 'DM Mono', monospace;
+      font-size: 28px;
+      font-weight: 500;
+      color: var(--text);
+      width: 100%;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      letter-spacing: -0.01em;
+    }
+
+    .amount-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+
+    .amount-input::-webkit-inner-spin-button,
+    .amount-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+    .amount-input[type=number] { -moz-appearance: textfield; }
+
+    .currency-select-wrap { position: relative; }
+
+    .currency-select {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 14px 44px 14px 18px;
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--text);
+      width: 100%;
+      outline: none;
+      appearance: none;
+      cursor: pointer;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .currency-select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+
+    .currency-select:hover { border-color: var(--border-hover); }
+
+    .select-arrow {
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+      color: var(--text-muted);
+      font-size: 10px;
+    }
+
+    .swap-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 4px;
+    }
+
+    .swap-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      width: 48px; height: 48px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: 18px;
+      transition: all 0.2s;
+      outline: none;
+    }
+
+    .swap-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-dim);
+      transform: rotate(180deg);
+    }
+
+    .result-row {
+      display: flex;
+      align-items: baseline;
+      gap: 16px;
+      padding: 24px 28px;
+      background: var(--accent-dim);
+      border: 1px solid rgba(200,240,96,0.2);
+      border-radius: 2px;
+      flex-wrap: wrap;
+    }
+
+    .result-amount {
+      font-family: 'DM Serif Display', serif;
+      font-size: 48px;
+      color: var(--accent);
+      line-height: 1;
+      letter-spacing: -0.02em;
+    }
+
+    .result-currency {
+      font-family: 'Syne', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      opacity: 0.7;
+      align-self: flex-end;
+      padding-bottom: 6px;
+    }
+
+    .result-rate {
+      margin-left: auto;
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.8;
+      align-self: flex-end;
+      padding-bottom: 4px;
+      text-align: right;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      animation: fadeUp 0.7s 0.2s ease both;
+    }
+
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .filter-input {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 8px 14px;
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      color: var(--text);
+      outline: none;
+      width: 180px;
+      transition: border-color 0.2s;
+    }
+
+    .filter-input:focus { border-color: var(--accent); }
+    .filter-input::placeholder { color: var(--text-dim); }
+
+    .rates-table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+      animation: fadeUp 0.7s 0.3s ease both;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+
+    thead th {
+      background: var(--surface-2);
+      padding: 12px 20px;
+      font-family: 'Syne', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    thead th:nth-child(4),
+    thead th:nth-child(5) { text-align: right; }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+      cursor: pointer;
+    }
+
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(255,255,255,0.03); }
+
+    tbody td { padding: 14px 20px; font-size: 13px; vertical-align: middle; }
+
+    .td-flag { font-size: 20px; width: 44px; }
+
+    .td-code {
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text);
+      width: 80px;
+    }
+
+    .td-name { color: var(--text-muted); font-size: 12px; }
+
+    .td-rate {
+      text-align: right;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .td-converted {
+      text-align: right;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .no-results {
+      padding: 40px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 12px;
+      letter-spacing: 0.1em;
+    }
+
+    footer {
+      text-align: center;
+      padding-top: 40px;
+      font-size: 11px;
+      color: var(--text-dim);
+      letter-spacing: 0.08em;
+      line-height: 2;
+      animation: fadeUp 0.7s 0.4s ease both;
+    }
+
+    footer span { color: var(--text-muted); }
+
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes resultFlash {
+      0%   { opacity: 0; transform: translateY(6px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-animate { animation: resultFlash 0.3s ease both; }
+
+    @media (max-width: 640px) {
+      .converter-grid { grid-template-columns: 1fr; gap: 16px; }
+      .swap-col { flex-direction: row; justify-content: center; padding-bottom: 0; }
+      .result-row { flex-direction: column; gap: 8px; }
+      .result-rate { margin-left: 0; text-align: left; }
+      .result-amount { font-size: 36px; }
+      header { flex-direction: column; gap: 16px; }
+      .header-meta { text-align: left; }
+      .logo-block p { font-size: 30px; }
+    }
+  </style>
+</head>
+<body>
+<div class="page-wrap">
+
+  <header>
+    <div class="logo-block">
+      <h1>FOREX.io</h1>
+      <p>Currency Converter</p>
+    </div>
+    <div class="header-meta">
+      <span class="live-dot"></span>MARKET RATES<br>
+      <span id="live-date">—</span><br>
+      TOP 50 WORLD CURRENCIES<br>
+      <span class="source-badge" id="api-badge">⟳ FETCHING LIVE RATES…</span>
+    </div>
+  </header>
+
+  <div class="converter-card">
+    <div class="converter-label">Convert</div>
+    <div class="converter-grid">
+      <div class="field-group">
+        <span class="field-label">Amount</span>
+        <input type="number" class="amount-input" id="amount" value="1" min="0" step="any" autocomplete="off"/>
+        <div class="currency-select-wrap">
+          <select class="currency-select" id="from-currency"></select>
+          <span class="select-arrow">▼</span>
+        </div>
+      </div>
+      <div class="swap-col">
+        <button class="swap-btn" id="swap-btn" title="Swap currencies">⇄</button>
+      </div>
+      <div class="field-group">
+        <span class="field-label">Result</span>
+        <input type="number" class="amount-input" id="result-input" readonly style="cursor:default;opacity:0.7;"/>
+        <div class="currency-select-wrap">
+          <select class="currency-select" id="to-currency"></select>
+          <span class="select-arrow">▼</span>
+        </div>
+      </div>
+    </div>
+    <div class="result-row">
+      <div class="result-amount" id="result-main">—</div>
+      <div class="result-currency" id="result-code">AED</div>
+      <div class="result-rate" id="result-rate-display">—<br>ECB / Yahoo Finance · APR 18, 2026</div>
+    </div>
+  </div>
+
+  <div class="section-header">
+    <span class="section-title">All Rates from <span id="base-label">USD</span></span>
+    <input type="text" class="filter-input" id="filter" placeholder="Filter currencies…"/>
+  </div>
+
+  <div class="rates-table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>Code</th>
+          <th>Currency</th>
+          <th>Rate</th>
+          <th>Converted</th>
+        </tr>
+      </thead>
+      <tbody id="rates-body"></tbody>
+    </table>
+  </div>
+
+  <footer>
+    <span>Live rates powered by Open Exchange Rates API</span><br>
+    For informational purposes only · Not for financial transactions · FOREX.io © 2026<br><br>
+    <span>This webpage is developed by Sabyasachi Bhattacharjee</span>
+  </footer>
+
+</div>
+
+<script>
+  // ─── API Config ─────────────────────────────────────────────────────────────
+  const API_BASE = 'https://openexchangerates.org/api';
+  const API_KEY  = '68595289ef6b40468258a5a36aa4805b';
+
+  // ─── Currency metadata (flags + names) ──────────────────────────────────────
+  // Rates are fetched live from the API; only flag + name are defined here.
+  const CURRENCY_META = [
+    { code:'USD', name:'US Dollar',             flag:'🇺🇸' },
+    { code:'EUR', name:'Euro',                   flag:'🇪🇺' },
+    { code:'GBP', name:'British Pound',          flag:'🇬🇧' },
+    { code:'JPY', name:'Japanese Yen',           flag:'🇯🇵' },
+    { code:'CNY', name:'Chinese Yuan',           flag:'🇨🇳' },
+    { code:'AUD', name:'Australian Dollar',      flag:'🇦🇺' },
+    { code:'CAD', name:'Canadian Dollar',        flag:'🇨🇦' },
+    { code:'CHF', name:'Swiss Franc',            flag:'🇨🇭' },
+    { code:'INR', name:'Indian Rupee',           flag:'🇮🇳' },
+    { code:'MXN', name:'Mexican Peso',           flag:'🇲🇽' },
+    { code:'SGD', name:'Singapore Dollar',       flag:'🇸🇬' },
+    { code:'HKD', name:'Hong Kong Dollar',       flag:'🇭🇰' },
+    { code:'NOK', name:'Norwegian Krone',        flag:'🇳🇴' },
+    { code:'SEK', name:'Swedish Krona',          flag:'🇸🇪' },
+    { code:'NZD', name:'New Zealand Dollar',     flag:'🇳🇿' },
+    { code:'KRW', name:'South Korean Won',       flag:'🇰🇷' },
+    { code:'TRY', name:'Turkish Lira',           flag:'🇹🇷' },
+    { code:'RUB', name:'Russian Ruble',          flag:'🇷🇺' },
+    { code:'BRL', name:'Brazilian Real',         flag:'🇧🇷' },
+    { code:'ZAR', name:'South African Rand',     flag:'🇿🇦' },
+    { code:'AED', name:'UAE Dirham',             flag:'🇦🇪' },
+    { code:'SAR', name:'Saudi Riyal',            flag:'🇸🇦' },
+    { code:'DKK', name:'Danish Krone',           flag:'🇩🇰' },
+    { code:'PLN', name:'Polish Zloty',           flag:'🇵🇱' },
+    { code:'THB', name:'Thai Baht',              flag:'🇹🇭' },
+    { code:'IDR', name:'Indonesian Rupiah',      flag:'🇮🇩' },
+    { code:'HUF', name:'Hungarian Forint',       flag:'🇭🇺' },
+    { code:'CZK', name:'Czech Koruna',           flag:'🇨🇿' },
+    { code:'ILS', name:'Israeli Shekel',         flag:'🇮🇱' },
+    { code:'CLP', name:'Chilean Peso',           flag:'🇨🇱' },
+    { code:'PHP', name:'Philippine Peso',        flag:'🇵🇭' },
+    { code:'MYR', name:'Malaysian Ringgit',      flag:'🇲🇾' },
+    { code:'RON', name:'Romanian Leu',           flag:'🇷🇴' },
+    { code:'PKR', name:'Pakistani Rupee',        flag:'🇵🇰' },
+    { code:'BDT', name:'Bangladeshi Taka',       flag:'🇧🇩' },
+    { code:'COP', name:'Colombian Peso',         flag:'🇨🇴' },
+    { code:'EGP', name:'Egyptian Pound',         flag:'🇪🇬' },
+    { code:'VND', name:'Vietnamese Dong',        flag:'🇻🇳' },
+    { code:'NGN', name:'Nigerian Naira',         flag:'🇳🇬' },
+    { code:'QAR', name:'Qatari Riyal',           flag:'🇶🇦' },
+    { code:'KWD', name:'Kuwaiti Dinar',          flag:'🇰🇼' },
+    { code:'BHD', name:'Bahraini Dinar',         flag:'🇧🇭' },
+    { code:'OMR', name:'Omani Rial',             flag:'🇴🇲' },
+    { code:'JOD', name:'Jordanian Dinar',        flag:'🇯🇴' },
+    { code:'KES', name:'Kenyan Shilling',        flag:'🇰🇪' },
+    { code:'GHS', name:'Ghanaian Cedi',          flag:'🇬🇭' },
+    { code:'UAH', name:'Ukrainian Hryvnia',      flag:'🇺🇦' },
+    { code:'TWD', name:'Taiwan Dollar',          flag:'🇹🇼' },
+    { code:'PEN', name:'Peruvian Sol',           flag:'🇵🇪' },
+    { code:'MAD', name:'Moroccan Dirham',        flag:'🇲🇦' },
+  ];
+
+  // ─── State ───────────────────────────────────────────────────────────────────
+  // liveRates holds USD-based rates fetched from the API: { USD: 1, EUR: 0.85, ... }
+  let liveRates  = {};
+  let ratesReady = false;
+  let lastUpdated = '';
+
+  // ─── DOM refs ────────────────────────────────────────────────────────────────
+  const amountEl    = document.getElementById('amount');
+  const fromSel     = document.getElementById('from-currency');
+  const toSel       = document.getElementById('to-currency');
+  const resultInput = document.getElementById('result-input');
+  const resultMain  = document.getElementById('result-main');
+  const resultCode  = document.getElementById('result-code');
+  const resultRate  = document.getElementById('result-rate-display');
+  const baseLabel   = document.getElementById('base-label');
+  const ratesBody   = document.getElementById('rates-body');
+  const filterEl    = document.getElementById('filter');
+  const liveDateEl  = document.getElementById('live-date');
+  const swapBtn     = document.getElementById('swap-btn');
+  const apiBadge    = document.getElementById('api-badge');
+
+  // ─── Clock ───────────────────────────────────────────────────────────────────
+  function updateClock() {
+    const d = new Date();
+    liveDateEl.textContent = d.toLocaleDateString('en-GB', {
+      day: '2-digit', month: 'short', year: 'numeric'
+    }).toUpperCase() + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  }
+  updateClock();
+  setInterval(updateClock, 60000);
+
+  // ─── Fetch live rates from Open Exchange Rates API ───────────────────────────
+  async function fetchRates() {
+    apiBadge.textContent = '⟳ FETCHING LIVE RATES…';
+    apiBadge.style.opacity = '0.7';
+
+    try {
+      // Open Exchange Rates free plan: base is always USD
+      const url = `${API_BASE}/latest.json?app_id=${API_KEY}&symbols=${CURRENCY_META.map(c=>c.code).join(',')}`;
+      const resp = await fetch(url);
+
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+      const data = await resp.json();
+
+      if (data.error) throw new Error(data.description || data.message || 'API error');
+
+      // Store rates (base: USD)
+      liveRates = data.rates;
+      liveRates['USD'] = 1; // ensure base is present
+
+      // Format the timestamp from the API
+      const ts = new Date(data.timestamp * 1000);
+      lastUpdated = ts.toLocaleDateString('en-GB', {
+        day: '2-digit', month: 'short', year: 'numeric'
+      }).toUpperCase() + ' ' + ts.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+      ratesReady = true;
+      apiBadge.textContent = '✓ LIVE · OPEN EXCHANGE RATES';
+      apiBadge.style.opacity = '1';
+      apiBadge.style.borderColor = 'rgba(200,240,96,0.5)';
+
+      buildSelects();
+      convert();
+
+    } catch (err) {
+      console.error('Rate fetch failed:', err);
+      apiBadge.textContent = '⚠ RATE FETCH FAILED — RETRYING…';
+      apiBadge.style.borderColor = 'rgba(255,94,94,0.5)';
+      apiBadge.style.color = '#ff5e5e';
+
+      ratesBody.innerHTML = `<tr><td colspan="5" class="no-results">
+        ⚠ Could not fetch live rates. Check your network connection.<br>
+        <span style="font-size:10px;opacity:0.5">${err.message}</span>
+      </td></tr>`;
+
+      // Retry after 10 seconds
+      setTimeout(fetchRates, 10000);
+    }
+  }
+
+  // ─── Build dropdowns ─────────────────────────────────────────────────────────
+  function buildSelects() {
+    fromSel.innerHTML = '';
+    toSel.innerHTML   = '';
+
+    // Only include currencies that the API actually returned
+    const available = CURRENCY_META.filter(c => liveRates[c.code] !== undefined);
+
+    available.forEach(c => {
+      [fromSel, toSel].forEach(sel => {
+        const opt = document.createElement('option');
+        opt.value = c.code;
+        opt.textContent = `${c.flag}  ${c.code} — ${c.name}`;
+        sel.appendChild(opt);
+      });
+    });
+
+    fromSel.value = 'USD';
+    toSel.value   = 'AED';
+  }
+
+  // ─── Get USD-based rate for a currency code ──────────────────────────────────
+  function getRate(code) {
+    return liveRates[code] ?? 1;
+  }
+
+  // ─── Number formatter ────────────────────────────────────────────────────────
+  function fmt(n) {
+    if (isNaN(n) || n === null) return '—';
+    if (n >= 1000000) return n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+    if (n >= 10000)   return n.toLocaleString('en-US', { maximumFractionDigits: 1 });
+    if (n >= 1000)    return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    if (n >= 100)     return n.toLocaleString('en-US', { maximumFractionDigits: 3 });
+    if (n < 0.00001)  return n.toExponential(4);
+    return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+  }
+
+  // ─── Convert ─────────────────────────────────────────────────────────────────
+  function convert() {
+    if (!ratesReady) return;
+
+    const fromCode  = fromSel.value;
+    const toCode    = toSel.value;
+    const amount    = parseFloat(amountEl.value) || 0;
+
+    // All rates are USD-based, so: result = amount * (toRate / fromRate)
+    const fromRate  = getRate(fromCode);
+    const toRate    = getRate(toCode);
+    const result    = (amount / fromRate) * toRate;
+    const crossRate = toRate / fromRate;
+
+    resultInput.value = fmt(result);
+
+    resultMain.classList.remove('result-animate');
+    void resultMain.offsetWidth;
+    resultMain.classList.add('result-animate');
+
+    resultMain.textContent = fmt(result);
+    resultCode.textContent = toCode;
+    resultRate.innerHTML   = `1 ${fromCode} = ${fmt(crossRate)} ${toCode}<br>Updated: ${lastUpdated} · Open Exchange Rates`;
+
+    baseLabel.textContent = fromCode;
+    renderTable(amount, fromRate);
+  }
+
+  // ─── Render all-rates table ───────────────────────────────────────────────────
+  function renderTable(amount, fromRate) {
+    if (!ratesReady) return;
+
+    if (amount === undefined) {
+      amount   = parseFloat(amountEl.value) || 0;
+      fromRate = getRate(fromSel.value);
+    }
+
+    const filter   = filterEl.value.trim().toLowerCase();
+    const currFrom = fromSel.value;
+    const available = CURRENCY_META.filter(c => liveRates[c.code] !== undefined);
+
+    const filtered = available.filter(c =>
+      c.code !== currFrom &&
+      (filter === '' || c.code.toLowerCase().includes(filter) || c.name.toLowerCase().includes(filter))
+    );
+
+    if (!filtered.length) {
+      ratesBody.innerHTML = `<tr><td colspan="5" class="no-results">NO CURRENCIES MATCH</td></tr>`;
+      return;
+    }
+
+    const fmtRate = r => {
+      if (r < 0.00001) return r.toExponential(4);
+      if (r < 0.001)   return r.toFixed(7);
+      if (r < 0.1)     return r.toFixed(5);
+      if (r < 1)       return r.toFixed(5);
+      if (r < 100)     return r.toFixed(4);
+      if (r < 10000)   return r.toFixed(2);
+      return r.toFixed(0);
+    };
+
+    const fmtConv = v => {
+      if (v >= 1000000) return v.toLocaleString('en-US', { maximumFractionDigits: 0 });
+      if (v >= 1000)    return v.toLocaleString('en-US', { maximumFractionDigits: 2 });
+      if (v >= 100)     return v.toLocaleString('en-US', { maximumFractionDigits: 2 });
+      if (v < 0.001)    return v.toExponential(3);
+      return v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+    };
+
+    ratesBody.innerHTML = filtered.map(c => {
+      const crossRate = getRate(c.code) / fromRate;
+      const converted = amount * crossRate;
+      return `<tr onclick="quickSet('${c.code}')">
+        <td class="td-flag">${c.flag}</td>
+        <td class="td-code">${c.code}</td>
+        <td class="td-name">${c.name}</td>
+        <td class="td-rate">${fmtRate(crossRate)}</td>
+        <td class="td-converted">${fmtConv(converted)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // ─── Click table row to set "to" currency ────────────────────────────────────
+  function quickSet(code) {
+    toSel.value = code;
+    convert();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ─── Swap ────────────────────────────────────────────────────────────────────
+  swapBtn.addEventListener('click', () => {
+    const prev = fromSel.value;
+    fromSel.value = toSel.value;
+    toSel.value = prev;
+    convert();
+  });
+
+  // ─── Events ──────────────────────────────────────────────────────────────────
+  amountEl.addEventListener('input', convert);
+  fromSel.addEventListener('change', convert);
+  toSel.addEventListener('change', convert);
+  filterEl.addEventListener('input', () => renderTable());
+
+  // ─── Show loading state in table while fetching ───────────────────────────────
+  ratesBody.innerHTML = `<tr><td colspan="5" class="no-results" style="color:var(--accent);opacity:0.6;letter-spacing:0.15em;">
+    ⟳ LOADING LIVE RATES FROM API…
+  </td></tr>`;
+
+  // ─── Init: fetch rates, then auto-refresh every 5 minutes ────────────────────
+  fetchRates();
+  setInterval(fetchRates, 5 * 60 * 1000); // refresh every 5 min
+</script>
+</body>
+</html>
